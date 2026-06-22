@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== USUARIOS ====================
+model usuarios {
+  id            Int       @id @default(autoincrement())
+  nombre        String    @db.VarChar(100)
+  email         String    @unique @db.VarChar(255)
+  contrasena    String    @db.VarChar(255)
+  telefono      String?   @db.VarChar(20)
+  direccion     String?   @db.VarChar(500)
+  ciudad        String?   @db.VarChar(100)
+  codigo_postal String?   @db.VarChar(10)
+  pais          String?   @db.VarChar(50) @default("Colombia")
+  avatar        String?   @db.VarChar(500)
+  rol           RolUsuario @default(COMPRADOR)
+  puntos_lealtad Int      @default(0)
+  creado_en     DateTime  @default(now()) @map("creado_en")
+  actualizado_en DateTime @updatedAt @map("actualizado_en")
+
+  pedidos          pedidos[]
+  carrito          carrito[]
+  direcciones      direcciones_usuario[]
+  resenas          resenas[]
+  favoritos        favoritos[]
+
+  @@map("usuarios")
+}
+
+enum RolUsuario {
+  COMPRADOR
+  VENDEDOR
+  ADMINISTRADOR
+}
+
+// ==================== CATEGORIAS ====================
+model categorias {
+  id          Int       @id @default(autoincrement())
+  nombre      String    @db.VarChar(100)
+  slug        String    @unique @db.VarChar(100)
+  descripcion String?   @db.VarChar(500)
+  imagen      String?   @db.VarChar(500)
+  parentId    Int?      @map("parent_id")
+  padre       categorias? @relation("CategoriaHija", fields: [parentId], references: [id])
+  hijos       categorias[] @relation("CategoriaHija")
+  creado_en   DateTime  @default(now()) @map("creado_en")
+
+  productos   productos[]
+
+  @@map("categorias")
+}
+
+// ==================== MARCAS ====================
+model marcas {
+  id        Int       @id @default(autoincrement())
+  nombre    String    @unique @db.VarChar(100)
+  logo      String?   @db.VarChar(500)
+  website   String?   @db.VarChar(255)
+  creado_en DateTime  @default(now()) @map("creado_en")
+
+  productos productos[]
+
+  @@map("marcas")
+}
+
+// ==================== PRODUCTOS ====================
+model productos {
+  id              Int       @id @default(autoincrement())
+  nombre          String    @db.VarChar(200)
+  slug            String    @unique @db.VarChar(200)
+  descripcion     String?   @db.Text()
+  descripcion_corta String? @db.VarChar(500) @map("descripcion_corta")
+  precio          Decimal   @db.Decimal(10, 2)
+  precio_descuento Decimal? @db.Decimal(10, 2) @map("precio_descuento")
+  stock           Int       @default(0)
+  sku             String?   @unique @db.VarChar(50)
+  imagen_principal String?   @db.VarChar(500) @map("imagen_principal")
+  activo          Boolean   @default(true)
+  destacado       Boolean   @default(false)
+  categoriaId     Int       @map("categoria_id")
+  marcaId         Int?      @map("marca_id")
+  creado_en       DateTime  @default(now()) @map("creado_en")
+  actualizado_en  DateTime  @updatedAt @map("actualizado_en")
+
+  categoria       categorias @relation(fields: [categoriaId], references: [id])
+  marca           marcas?    @relation(fields: [marcaId], references: [id])
+  imagenes        imagenes_producto[]
+  variantes       variantes_producto[]
+  pedidos_items   pedidos_items[]
+  carrito         carrito[]
+  resenas         resenas[]
+  favoritos       favoritos[]
+
+  @@map("productos")
+}
+
+// ==================== IMAGENES PRODUCTO ====================
+model imagenes_producto {
+  id         Int      @id @default(autoincrement())
+  productoId Int      @map("producto_id")
+  url        String   @db.VarChar(500)
+  alt        String?  @db.VarChar(200)
+  orden      Int      @default(0)
+  creado_en  DateTime @default(now()) @map("creado_en")
+
+  producto   productos @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@map("imagenes_producto")
+}
+
+// ==================== VARIANTES PRODUCTO ====================
+model variantes_producto {
+  id         Int      @id @default(autoincrement())
+  productoId Int      @map("producto_id")
+  nombre     String   @db.VarChar(100) // Ej: "Talla", "Color"
+  valor      String   @db.VarChar(100) // Ej: "M", "Negro"
+  stock      Int      @default(0)
+  precio_extra Decimal? @db.Decimal(10, 2) @map("precio_extra")
+  sku        String?  @unique @db.VarChar(50)
+  creado_en  DateTime @default(now()) @map("creado_en")
+
+  producto   productos @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  carrito    carrito[]
+
+  @@map("variantes_producto")
+}
+
+// ==================== CARRITO ====================
+model carrito {
+  id           Int      @id @default(autoincrement())
+  usuarioId    Int      @map("usuario_id")
+  productoId   Int      @map("producto_id")
+  varianteId   Int?     @map("variante_id")
+  cantidad     Int      @default(1)
+  creado_en    DateTime @default(now()) @map("creado_en")
+  actualizado_en DateTime @updatedAt @map("actualizado_en")
+
+  usuario  usuarios?           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  producto productos?         @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  variante variantes_producto? @relation(fields: [varianteId], references: [id], onDelete: SetNull)
+
+  @@unique([usuarioId, productoId, varianteId])
+  @@map("carrito")
+}
+
+// ==================== DIRECCIONES USUARIO ====================
+model direcciones_usuario {
+  id           Int      @id @default(autoincrement())
+  usuarioId    Int      @map("usuario_id")
+  etiqueta     String   @db.VarChar(50) // Ej: "Casa", "Oficina"
+  direccion    String   @db.VarChar(500)
+  ciudad       String   @db.VarChar(100)
+  codigo_postal String? @db.VarChar(10) @map("codigo_postal")
+  pais         String   @db.VarChar(50) @default("Colombia")
+  predeterminada Boolean @default(false) @map("predeterminada")
+  creado_en    DateTime @default(now()) @map("creado_en")
+
+  usuario  usuarios? @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  pedidos  pedidos[]
+
+  @@map("direcciones_usuario")
+}
+
+// ==================== PEDIDOS ====================
+model pedidos {
+  id                Int         @id @default(autoincrement())
+  usuarioId         Int         @map("usuario_id")
+  direccionId       Int?        @map("direccion_id")
+  estado            EstadoPedido @default(PENDIENTE)
+  subtotal          Decimal     @db.Decimal(10, 2)
+  impuestos         Decimal     @db.Decimal(10, 2)
+  envio             Decimal     @db.Decimal(10, 2)
+  total             Decimal     @db.Decimal(10, 2)
+  metodo_pago       String?     @db.VarChar(50) @map("metodo_pago")
+  notas             String?     @db.VarChar(500)
+  codigo_descuento  String?     @db.VarChar(50) @map("codigo_descuento")
+  creado_en         DateTime    @default(now()) @map("creado_en")
+  actualizado_en    DateTime    @updatedAt @map("actualizado_en")
+
+  usuario    usuarios?              @relation(fields: [usuarioId], references: [id])
+  direccion  direcciones_usuario?   @relation(fields: [direccionId], references: [id])
+  items      pedidos_items[]
+  pago       pago_pedido?
+
+  @@map("pedidos")
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  CONFIRMADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+// ==================== ITEMS PEDIDO ====================
+model pedidos_items {
+  id         Int      @id @default(autoincrement())
+  pedidoId   Int      @map("pedido_id")
+  productoId Int      @map("producto_id")
+  cantidad   Int      @default(1)
+  precio     Decimal  @db.Decimal(10, 2)
+  subtotal   Decimal  @db.Decimal(10, 2)
+  creado_en  DateTime @default(now()) @map("creado_en")
+
+  pedido   pedidos?   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  producto productos? @relation(fields: [productoId], references: [id])
+
+  @@map("pedidos_items")
+}
+
+// ==================== PAGO PEDIDO ====================
+model pago_pedido {
+  id              Int      @id @default(autoincrement())
+  pedidoId        Int      @unique @map("pedido_id")
+  metodo_pago     String   @db.VarChar(50) @map("metodo_pago")
+  estado_pago     String   @db.VarChar(50) @default("pendiente") @map("estado_pago")
+  referencia      String?  @db.VarChar(255)
+  monto           Decimal  @db.Decimal(10, 2)
+  creado_en       DateTime @default(now()) @map("creado_en")
+  actualizado_en  DateTime @updatedAt @map("actualizado_en")
+
+  pedido pedidos? @relation(fields: [pedidoId], references: [id])
+
+  @@map("pago_pedido")
+}
+
+// ==================== RESEÑAS ====================
+model resenas {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int      @map("usuario_id")
+  productoId Int      @map("producto_id")
+  calificacion Int    // 1-5
+  titulo     String?  @db.VarChar(200)
+  comentario String?  @db.Text()
+  aprobada   Boolean  @default(false)
+  creado_en  DateTime @default(now()) @map("creado_en")
+
+  usuario  usuarios?  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  producto productos? @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, productoId])
+  @@map("resenas")
+}
+
+// ==================== FAVORITOS ====================
+model favoritos {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int      @map("usuario_id")
+  productoId Int      @map("producto_id")
+  creado_en  DateTime @default(now()) @map("creado_en")
+
+  usuario  usuarios?  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  producto productos? @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, productoId])
+  @@map("favoritos")
+}
