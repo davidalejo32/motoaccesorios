@@ -49,7 +49,7 @@ export default function HomePage() {
         </div>
         <div className="relative z-20 px-5 md:px-16 max-w-[1400px] mx-auto w-full">
           <div className="max-w-2xl">
-            <span className="pill-badge px-4 py-1.5 font-label-caps text-label-lg inline-block mb-6 border border-primary-container/30">COLECCIÓN 2025</span>
+            <span className="pill-badge px-4 py-1.5 font-label-caps text-label-lg inline-block mb-6 border border-primary-container/30">COLECCIÓN 2026</span>
             <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-6 leading-tight">
               Pasión por las Dos Ruedas, <br /><span className="text-primary-container">Seguridad para tu Camino</span>
             </h1>
